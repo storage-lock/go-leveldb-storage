@@ -1,6 +1,7 @@
 # Changelog
 
-## Unreleased
+## v0.2.0
+_发布日期：2027-01-01_
 
 - feat: 实现 `storage.HealthCheckable`：`db.Get(<KeyPrefix>)` 做一次真实读探测，`leveldb.ErrNotFound` 视为健康（前缀未写过是正常状态），库已关闭或 IO 出错才报不健康。
 - test: `health_test.go` 连真实 leveldb 覆盖健康 / ctx 已取消 / 零值 / 关闭后四条路径。
