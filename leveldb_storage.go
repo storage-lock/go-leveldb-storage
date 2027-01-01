@@ -3,6 +3,7 @@ package leveldb_storage
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	go_iterator "github.com/golang-infrastructure/go-iterator"
 	"github.com/storage-lock/go-storage"
@@ -82,6 +83,28 @@ func (x *LevelDBStorage) Init(ctx context.Context) error {
 		return err
 	}
 	x.db = db
+	return nil
+}
+
+// Health 实现 storage.HealthCheckable：在当前进程内做一次真实读。
+//
+// LevelDB 是嵌入式单进程数据库，没有「服务端可达性」可探；能探的只有
+// 「库还开着、还在响应读请求」，所以这里不回 nil，而是读一个必然存在的 key
+// （key 前缀本身就是每次 Put 都会写的），把 db.closed / IO 错误暴露出来。
+func (x *LevelDBStorage) Health(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if x.db == nil {
+		return fmt.Errorf("leveldb storage not initialized (db is nil), check Init")
+	}
+	probeKey := x.options.KeyPrefix
+	_, err := x.db.Get([]byte(probeKey), nil)
+	if err != nil && !errors.Is(err, leveldb.ErrNotFound) {
+		// ErrNotFound 说明库可读只是没这个 key（新库必然如此），不算不健康；
+		// 其它错误（closed / IO / corruption）才是真故障。
+		return fmt.Errorf("leveldb storage health probe failed: %w", err)
+	}
 	return nil
 }
 

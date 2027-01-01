@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- feat: 实现 `storage.HealthCheckable`：`db.Get(<KeyPrefix>)` 做一次真实读探测，`leveldb.ErrNotFound` 视为健康（前缀未写过是正常状态），库已关闭或 IO 出错才报不健康。
+- test: `health_test.go` 连真实 leveldb 覆盖健康 / ctx 已取消 / 零值 / 关闭后四条路径。
 - ci: workflow 改用 `go-version-file` 读取 go.mod 的 Go 版本，不再写死 1.23/1.25
 
 ## v0.1.2
